@@ -17,8 +17,14 @@ def libs(f):
     for l in out.splitlines():
         p = l.split("=>")[-1].strip().split(" (")[0].strip()
         if p.startswith("/"): copie(p)
-for b in BIN:
-    p = shutil.which(b); copie(p); libs(os.path.realpath(p))
+# Les paquets de base d'un vrai shell, tous leurs exécutables : une liste à la main oubliait `yes`, `seq` ou `dd`.
+PAQUETS_DE_BASE = "coreutils findutils diffutils gzip tar xz which procps-ng util-linux".split()
+for paquet in PAQUETS_DE_BASE:
+    for f in subprocess.run(["pacman", "-Qlq", paquet], capture_output=True, text=True).stdout.split():
+        if f.startswith("/usr/bin/") and os.path.isfile(f) and os.access(f, os.X_OK): BIN.append(os.path.basename(f))
+for b in sorted(set(BIN)):
+    p = shutil.which(b)
+    if p: copie(p); libs(os.path.realpath(p))
 std = sysconfig.get_paths()["stdlib"]; site = sysconfig.get_paths()["purelib"]
 for e in os.listdir(std):
     if e in ("site-packages", "test", "idlelib", "tkinter", "turtledemo", "ensurepip"): continue
